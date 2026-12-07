@@ -1,0 +1,5 @@
+# One case per line. Copy this file to evals/cases.jsonl (gitignored) and write cases about your own notes.
+# "expected" = the page(s) that contain the answer; "must_include" = terms the answer should contain (used with --answers).
+{"question": "What did I decide about the kitchen backsplash?", "expected": [{"notebook": "Home Projects", "page": 3}], "must_include": ["subway tile"]}
+{"question": "Which topics are on the agenda for the Q3 planning session?", "expected": [{"notebook": "Work Meetings", "page": 12}, {"notebook": "Work Meetings", "page": 13}]}
+{"question": "What dose did the vet recommend?", "expected": [{"notebook": "Pets", "page": 1}], "must_include": ["mg"]}

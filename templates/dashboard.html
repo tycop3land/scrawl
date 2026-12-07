@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+
+{% block title %}Scrawl — Dashboard{% endblock %}
+
+{% block nav_actions %}
+    <button class="btn btn-primary btn-sm" id="nav-sync-btn" onclick="triggerSync(false)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+        </svg>
+        Sync
+    </button>
+{% endblock %}
+
+{% block styles %}
+    .sync-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+    .sync-meta p { font-size: 0.85rem; color: var(--text-muted); }
+    .sync-buttons { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+    .cron-form {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+    .cron-desc {
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+        margin-bottom: 1rem;
+    }
+    .cron-desc .cron-sched {
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .cat-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .cat-item:last-child { border-bottom: none; }
+    .cat-name { font-weight: 500; font-size: 0.9rem; }
+    .cat-counts { font-size: 0.78rem; color: var(--text-muted); }
+
+    .nb-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .nb-row:last-child { border-bottom: none; }
+    .nb-name { font-weight: 500; font-size: 0.9rem; }
+    .nb-path { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.1rem; }
+    .nb-meta {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        text-align: right;
+        white-space: nowrap;
+    }
+    .nb-meta span {
+        display: block;
+    }
+
+    .mcp-callout {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        background: var(--accent-dim);
+        border: 1px solid rgba(99,102,241,0.15);
+        border-radius: var(--radius);
+        margin-top: 0.25rem;
+    }
+    .mcp-callout svg { flex-shrink: 0; color: var(--accent-light); opacity: 0.6; }
+    .mcp-callout p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+    .mcp-callout code {
+        font-family: 'JetBrains Mono', 'SF Mono', monospace;
+        font-size: 0.78rem;
+        background: rgba(255,255,255,0.06);
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+        color: var(--accent-light);
+    }
+{% endblock %}
+
+{% block content %}
+    <div class="page-header">
+        <div>
+            <h1 class="page-heading">Dashboard</h1>
+            <p class="page-desc">Manage and monitor your handwritten notes</p>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card indigo">
+            <div class="stat-label">Notebooks</div>
+            <div class="stat-value" id="stat-notebooks">&mdash;</div>
+        </div>
+        <div class="stat-card cyan">
+            <div class="stat-label">Total Pages</div>
+            <div class="stat-value" id="stat-pages">&mdash;</div>
+        </div>
+        <div class="stat-card amber">
+            <div class="stat-label">Categories</div>
+            <div class="stat-value" id="stat-categories">&mdash;</div>
+        </div>
+        <div class="stat-card emerald">
+            <div class="stat-label">Last Sync</div>
+            <div class="stat-value text-sm" id="stat-sync">&mdash;</div>
+        </div>
+    </div>
+
+    <!-- Sync -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            <span class="card-title">Sync</span>
+            <div class="flex items-center gap-sm">
+                <span class="status-dot idle" id="sync-dot"></span>
+                <span class="text-muted text-xs" id="sync-status-text">Ready</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="sync-controls">
+                <div class="sync-meta">
+                    <p id="sync-detail">Checks Google Drive for new or changed notebooks</p>
+                </div>
+                <div class="sync-buttons">
+                    <button class="btn btn-ghost btn-sm" onclick="triggerSync(true)">Force Re-sync</button>
+                    <button class="btn btn-primary" id="sync-btn" onclick="triggerSync(false)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                            <path d="M16 16h5v5"/>
+                        </svg>
+                        Sync Now
+                    </button>
+                </div>
+            </div>
+            <div id="sync-progress" style="display:none;" class="mt-md">
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+            </div>
+            <div id="sync-log" class="sync-log mt-md" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Categories + Cron side by side -->
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Categories</span>
+            </div>
+            <div class="card-body">
+                <div id="category-list"><span class="text-muted text-sm">Loading...</span></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Scheduled Sync</span>
+                <div class="flex items-center gap-md">
+                    <span class="badge badge-muted" id="cron-badge">Off</span>
+                    <label class="toggle" title="Toggle schedule">
+                        <input type="checkbox" id="cron-toggle" onchange="toggleCron()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="cron-desc" id="cron-desc">No schedule configured</div>
+                <div class="cron-form">
+                    <div class="form-group">
+                        <label for="cron-time">Time</label>
+                        <input type="time" id="cron-time" value="19:00">
+                    </div>
+                    <div class="form-group">
+                        <label for="cron-days">Days</label>
+                        <select id="cron-days">
+                            <option value="1-5">Mon – Fri</option>
+                            <option value="*">Every day</option>
+                            <option value="0,6">Weekends</option>
+                            <option value="1">Monday</option>
+                            <option value="2">Tuesday</option>
+                            <option value="3">Wednesday</option>
+                            <option value="4">Thursday</option>
+                            <option value="5">Friday</option>
+                            <option value="6">Saturday</option>
+                            <option value="0">Sunday</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="saveCron()">Save</button>
+                    <button class="btn btn-danger btn-sm" onclick="removeCron()">Remove</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent notebooks -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            <span class="card-title">Recent Notebooks</span>
+            <a href="/notebooks/view" class="btn btn-ghost btn-sm">View all &rarr;</a>
+        </div>
+        <div class="card-body">
+            <div id="notebook-list"><span class="text-muted text-sm">Loading...</span></div>
+        </div>
+    </div>
+
+    <!-- MCP callout -->
+    <div class="mcp-callout">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" x2="20" y1="19" y2="19"/>
+        </svg>
+        <p>
+            Query your notes via <strong>MCP</strong> in Claude Code &mdash;
+            <code>search_notes</code> <code>get_page</code> <code>list_notebooks</code>
+        </p>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function loadStatus() {
+        try {
+            const res = await fetch('/status');
+            const d = await res.json();
+            countUp(document.getElementById('stat-notebooks'), d.notebook_count);
+            countUp(document.getElementById('stat-pages'), d.page_count);
+            countUp(document.getElementById('stat-categories'), d.category_count);
+            document.getElementById('stat-sync').textContent = d.last_sync
+                ? new Date(d.last_sync).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+                : 'Never';
+
+            const cl = document.getElementById('category-list');
+            if (d.categories.length) {
+                cl.innerHTML = d.categories.map(c =>
+                    `<div class="cat-item">
+                        <span class="cat-name">${esc(c.category)}</span>
+                        <span class="cat-counts">${c.notebook_count} notebooks &middot; ${c.page_count} pages</span>
+                    </div>`
+                ).join('');
+            } else {
+                cl.innerHTML = '<span class="text-muted text-sm">No categories yet</span>';
+            }
+        } catch {
+            document.getElementById('stat-sync').textContent = 'Error';
+        }
+    }
+
+    async function loadNotebooks() {
+        try {
+            const res = await fetch('/notebooks');
+            const d = await res.json();
+            const el = document.getElementById('notebook-list');
+            if (!d.notebooks.length) {
+                el.innerHTML = `<div class="empty-state">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none">
+                        <path d="M2 8 L7 19 L10 5 C12 0 14 21 16 12 C18 3 20 21 22 12"
+                              stroke="url(#eg1)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs><linearGradient id="eg1" x1="0" y1="0" x2="24" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.5"/><stop offset="50%" stop-color="#6366f1" stop-opacity="0.35"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0.5"/>
+                        </linearGradient></defs>
+                    </svg>
+                    <h3>No notebooks synced yet</h3>
+                    <p>Click Sync Now to import notes from Google Drive</p>
+                </div>`;
+                return;
+            }
+            const recent = d.notebooks
+                .sort((a, b) => (b.last_synced_at || '').localeCompare(a.last_synced_at || ''))
+                .slice(0, 6);
+            el.innerHTML = recent.map(n => {
+                const name = n.name.replace(/\.pdf$/i, '');
+                const synced = n.last_synced_at
+                    ? new Date(n.last_synced_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                    : '';
+                return `<div class="nb-row">
+                    <div>
+                        <div class="nb-name">${esc(name)}</div>
+                        <div class="nb-path">${esc(n.folder_path || '/')}</div>
+                    </div>
+                    <div class="nb-meta">
+                        <span>${n.page_count} pages</span>
+                        <span>${synced}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        } catch {
+            document.getElementById('notebook-list').innerHTML =
+                '<span class="text-muted text-sm">Could not load notebooks</span>';
+        }
+    }
+
+    async function triggerSync(force) {
+        const btn = document.getElementById('sync-btn');
+        const navBtn = document.getElementById('nav-sync-btn');
+        const dot = document.getElementById('sync-dot');
+        const status = document.getElementById('sync-status-text');
+        const detail = document.getElementById('sync-detail');
+        const progress = document.getElementById('sync-progress');
+        const log = document.getElementById('sync-log');
+
+        btn.disabled = true;
+        navBtn.disabled = true;
+        dot.className = 'status-dot syncing';
+        status.textContent = 'Syncing...';
+        detail.textContent = force ? 'Force re-syncing all notebooks...' : 'Checking for changes...';
+        progress.style.display = 'block';
+        log.style.display = 'block';
+
+        try {
+            const res = await fetch('/sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ force }),
+            });
+            const d = await res.json();
+            if (d.status === 'ok') {
+                dot.className = 'status-dot active';
+                status.textContent = 'Complete';
+                detail.textContent = `${d.synced} synced, ${d.skipped} skipped, ${d.total} total`;
+                addLog(`Synced ${d.synced} notebooks, skipped ${d.skipped}`, 'success');
+                toast.success(`Sync complete — ${d.synced} synced`);
+            } else {
+                dot.className = 'status-dot idle';
+                status.textContent = 'Failed';
+                detail.textContent = d.message || 'Unknown error';
+                addLog(d.message || 'Sync failed', 'error');
+                toast.error('Sync failed');
+            }
+            loadStatus();
+            loadNotebooks();
+        } catch {
+            dot.className = 'status-dot idle';
+            status.textContent = 'Error';
+            detail.textContent = 'Could not reach the server';
+            addLog('Connection error', 'error');
+            toast.error('Could not reach server');
+        }
+        progress.style.display = 'none';
+        btn.disabled = false;
+        navBtn.disabled = false;
+    }
+
+    function addLog(text, type) {
+        const log = document.getElementById('sync-log');
+        const time = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const cls = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : '';
+        log.insertAdjacentHTML('afterbegin',
+            `<div class="log-entry ${cls}"><span class="log-time">${time}</span>${esc(text)}</div>`);
+    }
+
+    async function loadCron() {
+        try {
+            const res = await fetch('/cron');
+            const d = await res.json();
+            const desc = document.getElementById('cron-desc');
+            const badge = document.getElementById('cron-badge');
+            const toggle = document.getElementById('cron-toggle');
+
+            if (d.time_display) {
+                desc.innerHTML = `<span class="cron-sched">${d.days_display}</span> at <span class="cron-sched">${d.time_display}</span>`;
+                badge.textContent = d.enabled ? 'Active' : 'Paused';
+                badge.className = d.enabled ? 'badge badge-active' : 'badge badge-muted';
+                toggle.checked = d.enabled;
+                document.getElementById('cron-time').value =
+                    `${d.hour.padStart(2, '0')}:${d.minute.padStart(2, '0')}`;
+                const sel = document.getElementById('cron-days');
+                for (const o of sel.options) { if (o.value === d.day_of_week) { o.selected = true; break; } }
+            } else {
+                desc.textContent = 'No schedule configured';
+                badge.textContent = 'Off';
+                badge.className = 'badge badge-muted';
+                toggle.checked = false;
+            }
+        } catch {
+            document.getElementById('cron-desc').textContent = 'Could not load schedule';
+        }
+    }
+
+    async function saveCron() {
+        const [h, m] = document.getElementById('cron-time').value.split(':');
+        const days = document.getElementById('cron-days').value;
+        try {
+            await fetch('/cron', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hour: +h, minute: +m, days, enabled: true }),
+            });
+            loadCron();
+            toast.success('Schedule saved');
+        } catch { toast.error('Failed to save schedule'); }
+    }
+
+    async function toggleCron() {
+        const enabled = document.getElementById('cron-toggle').checked;
+        try {
+            await fetch('/cron/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled }),
+            });
+            loadCron();
+            toast.info(enabled ? 'Schedule enabled' : 'Schedule paused');
+        } catch { toast.error('Failed to toggle schedule'); }
+    }
+
+    async function removeCron() {
+        if (!confirm('Remove the scheduled sync?')) return;
+        try {
+            await fetch('/cron', { method: 'DELETE' });
+            loadCron();
+            toast.info('Schedule removed');
+        } catch { toast.error('Failed to remove schedule'); }
+    }
+
+    loadStatus();
+    loadNotebooks();
+    loadCron();
+</script>
+{% endblock %}

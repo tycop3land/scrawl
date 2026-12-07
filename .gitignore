@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Secrets
+.env
+credentials.json
+token.json
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+logs/
+
+# OS
+.DS_Store
+
+# Private eval cases (describe personal notes)
+evals/cases.jsonl

@@ -1,0 +1,15 @@
+[Unit]
+Description=Scrawl MCP Server
+After=network.target
+
+[Service]
+Type=simple
+User=ty
+WorkingDirectory=/home/ty/scrawl
+ExecStart=/home/ty/.local/bin/uv run python -m scrawl.mcp_server --transport streamable-http --port 8100
+EnvironmentFile=/home/ty/scrawl/.env
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
