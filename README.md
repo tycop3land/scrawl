@@ -1,5 +1,9 @@
 # Scrawl
 
+[![Tests](https://github.com/tycop3land/scrawl/actions/workflows/tests.yml/badge.svg)](https://github.com/tycop3land/scrawl/actions/workflows/tests.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Scrawl syncs handwritten notes from GoodNotes (via Google Drive), transcribes them using Claude, and lets you ask natural language questions about what you wrote. It works as a web app, an MCP server for Claude Code, and supports automated syncing via cron.
 
 ## How It Works
@@ -296,7 +300,7 @@ Pushing to `main` automatically deploys to your server via GitHub Actions over T
    ssh-copy-id -i ~/.ssh/scrawl-deploy.pub user@server
    ```
 
-3. **Create a Tailscale OAuth client** — go to the [Tailscale admin console](https://login.tailscale.com/admin/settings/oauth), create an OAuth client with the `Devices: Write` scope and the tag `tag:ci`. You'll need to add `tag:ci` to your ACL policy first:
+3. **Create a Tailscale OAuth client** — go to the [Tailscale admin console](https://login.tailscale.com/admin/settings/oauth), create an OAuth client with the **Auth Keys: Write** scope and the tag `tag:ci`. You'll need to add `tag:ci` to your ACL policy first:
    ```json
    "tagOwners": {
      "tag:ci": ["autogroup:admin"]
